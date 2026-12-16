@@ -1,8 +1,11 @@
 # LUM — LXC Update Manager
 
-LUM is a self-hosted update manager for applications running in Proxmox LXC containers. It detects new GitHub releases of your apps, compares them with the versions actually installed, and notifies you. When you are ready, it can run the update for you: it takes a Proxmox snapshot, triggers the update through the app's own API or a script run by a small agent inside the container, checks that the app is healthy again, and rolls back if something goes wrong.
+[![CI](https://github.com/Wolfx56/lum/actions/workflows/ci.yml/badge.svg)](https://github.com/Wolfx56/lum/actions/workflows/ci.yml)
+[![Security](https://github.com/Wolfx56/lum/actions/workflows/security.yml/badge.svg)](https://github.com/Wolfx56/lum/actions/workflows/security.yml)
+[![Latest release](https://img.shields.io/github/v/release/Wolfx56/lum)](https://github.com/Wolfx56/lum/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-<!-- TODO screenshot: docs/screenshot.png -->
+LUM is a self-hosted update manager for applications running in Proxmox LXC containers. It detects new GitHub releases of your apps, compares them with the versions actually installed, and notifies you. When you are ready, it can run the update for you: it takes a Proxmox snapshot, triggers the update through the app's own API or a script run by a small agent inside the container, checks that the app is healthy again, and rolls back if something goes wrong.
 
 ## Features
 
@@ -55,6 +58,8 @@ Follow [Getting started](doc/getting-started.md): download the server, write a s
 11. [REST API](doc/api.md): routes, SSE log stream, errors, audit log, Prometheus metrics
 
 Design documents: [specification](doc/specification.md), [roadmap](doc/ROADMAP.md), [design decisions](DECISIONS.md).
+
+Project history: [changelog](CHANGELOG.md). Security issues: see [SECURITY.md](SECURITY.md). Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Glossary
 
