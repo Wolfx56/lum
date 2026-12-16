@@ -6,8 +6,8 @@ For security issues, do **not** open an issue: see [SECURITY.md](SECURITY.md).
 ## Workflow
 
 1. Open an issue first for anything bigger than a small fix, so we can agree on the approach.
-2. Fork, create a branch, and keep commits focused. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(jobs): …`, `fix(agent): …`, `docs: …`).
-3. Before pushing, run `make test test-web check-web lint`. CI (`.github/workflows/ci.yml`) runs the same checks plus `govulncheck` and a full build.
+2. Fork, create a branch, and keep commits focused. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(jobs): …`, `fix(agent): …`, `docs: …`), which also makes the PR title a valid commit message.
+3. Before pushing, run `make test test-web check-web lint`. CI (`.github/workflows/ci.yml`) runs the same checks with the race detector plus a full build; the scheduled `Security` workflow runs `govulncheck` and the web dependency audit. Pull requests are merged with **squash merge** so each change keeps a single Conventional Commit on `main`.
 4. Every user-visible change updates the matching page in `doc/` (English). A change to a contract (YAML schema, REST API, agent protocol, SQLite tables) is recorded in [DECISIONS.md](DECISIONS.md).
 5. Never commit secrets, real hostnames or IPs, even in tests: use `${ENV_VAR}` placeholders, `example.com` and `192.0.2.x` addresses.
 
@@ -15,7 +15,7 @@ The design documents are [doc/specification.md](doc/specification.md), [doc/ROAD
 
 ## Prerequisites
 
-- Go (version from `go.mod`; currently `go 1.26.2`)
+- Go (version from `go.mod`; currently `go 1.26.12`)
 - Node.js LTS + pnpm
 - golangci-lint, optional: if it is not installed, `make lint` runs a pinned version through `go run`
 

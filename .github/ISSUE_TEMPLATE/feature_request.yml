@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a new feature or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what is missing or painful today?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How would you like LUM to behave? Describe the user-facing change.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches or workarounds you have in mind.
+  - type: textarea
+    id: impact
+    attributes:
+      label: Scope and compatibility
+      description: Does this touch a documented contract (YAML schema, REST API, agent protocol, SQLite tables)? Mention any deployment or security impact.
