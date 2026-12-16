@@ -2,7 +2,7 @@
 
 All notable changes to LUM are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Release notes are also generated on GitHub for each tag.
 
-## [Unreleased]
+## [0.1.3] - 2026-12-16
 
 ### Changed
 
@@ -36,7 +36,8 @@ All notable changes to LUM are documented here. The format follows [Keep a Chang
 
 - Updated Go to 1.26.10 and vulnerable `x/net` / `quic-go` modules; made check timestamp ordering deterministic.
 
-[Unreleased]: https://github.com/Wolfx56/lum/compare/v0.1.2...main
+[Unreleased]: https://github.com/Wolfx56/lum/compare/v0.1.3...main
+[0.1.3]: https://github.com/Wolfx56/lum/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Wolfx56/lum/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Wolfx56/lum/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Wolfx56/lum/releases/tag/v0.1.0
