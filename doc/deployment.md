@@ -106,6 +106,53 @@ install -m 755 /tmp/lum-server /opt/lum/lum-server && systemctl restart lum-serv
 
 Database migrations run at startup.
 
+## Automatic server updates
+
+A standalone script can update the server itself, without going through LUM's apps. It runs from a daily systemd timer (`deploy/lum-self-update.timer`), in the server container, and is independent of `lum-server` so it survives the restart it triggers.
+
+It is silent when the server is already up to date; its logs go to journald. Every day it:
+
+1. reads the installed version from `/healthz` (the server must run a **release binary**; a local build reporting `dev` is skipped, as is an unreachable server);
+2. reads the latest non-prerelease release of `Wolfx56/lum` from the GitHub API (one request per day: the unauthenticated limit is enough; an optional `GITHUB_TOKEN` raises it);
+3. if a newer version exists, downloads `lum-server-linux-<arch>` and `SHA256SUMS`, verifies the SHA-256 checksum, saves the current binary as `/opt/lum/lum-server.prev`, replaces `/opt/lum/lum-server` atomically, restarts `lum-server` and polls `/healthz` until the new version answers (60 s);
+4. if the new version does not answer, restores `/opt/lum/lum-server.prev`, restarts `lum-server` and exits with an error.
+
+Dependencies: `bash`, `curl`, coreutils (`sha256sum`), `flock` (util-linux) and `awk` — all present on Debian or Ubuntu.
+
+Install it on the server, as root:
+
+```bash
+install -m 755 deploy/lum-self-update.sh /usr/local/sbin/lum-self-update
+install -m 644 deploy/lum-self-update.service deploy/lum-self-update.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now lum-self-update.timer
+```
+
+Optional settings go in `/etc/lum-self-update.env` (`root:root`, mode `600`):
+
+```
+GITHUB_TOKEN=…
+# LUM_HEALTHZ_URL=http://127.0.0.1:8080/healthz
+# LUM_BINARY=/opt/lum/lum-server
+# LUM_SERVICE=lum-server
+# LUM_HEALTHCHECK_TIMEOUT=60
+```
+
+Check the schedule and run an update immediately:
+
+```bash
+systemctl list-timers lum-self-update.timer
+systemctl start lum-self-update.service
+journalctl -u lum-self-update -n 50
+```
+
+Limitations:
+
+- **No visibility in LUM**: the update is not a job, has no audit log entry and shows no progress or notification in the UI; check `journalctl -u lum-self-update` and `journalctl -u lum-server`.
+- **No Proxmox snapshot**: the previous binary is kept as `/opt/lum/lum-server.prev` for manual rollback (`systemctl stop lum-server`, restore it to `/opt/lum/lum-server`, `systemctl start lum-server`). SQLite migrations are one-way: restoring the binary does not revert a schema migration, so use a Proxmox snapshot of the container if you need a full rollback (data included).
+- Config files, `/data` and agent binaries in `/opt/lum/agent` are not touched. Keep agents on the same release (see [Agent binaries](#agent-binaries)).
+- The server is restarted right after the update: expect a few seconds of unavailability.
+
 ## Agent binaries
 
 The server distributes the agent itself: `install-agent.sh` and the agents' self-update (`self_update`, see [agent.md](agent.md)) download the binary for their architecture from `/opt/lum/agent` (`--agent-dir` option).

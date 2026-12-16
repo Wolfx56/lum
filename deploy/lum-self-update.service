@@ -1,0 +1,13 @@
+# LUM server self-update — runs deploy/lum-self-update.sh as root, outside the
+# lum-server sandbox, so it can replace /opt/lum/lum-server and restart the
+# service. Triggered by lum-self-update.timer. See doc/deployment.md.
+[Unit]
+Description=LUM server self-update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/lum-self-update
+# API (30 s) + asset download (300 s) + checksum (60 s) + health check (60 s).
+TimeoutStartSec=10min
