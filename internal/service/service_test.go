@@ -68,6 +68,19 @@ func TestReloadRebuildsOnlyWhatChanged(t *testing.T) {
 	if h := svc.NextCheck().Hour(); h != 8 {
 		t.Errorf("next check at %dh, want 8h", h)
 	}
+
+	// New GitLab instance URL: the GitLab client is rebuilt with it.
+	gl = svc.gitlab.Load()
+	write(t, dir, "server.yaml", "auth: {mode: none}\nscheduler: {check_cron: \"0 8 * * *\"}\ngithub: {cache_ttl: 1m}\ngitlab: {cache_ttl: 1m, url: \"https://gitlab.example.com/\"}\n")
+	if err := svc.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	if svc.gitlab.Load() == gl {
+		t.Error("GitLab client must be rebuilt when gitlab.url changes")
+	}
+	if got := svc.GitLabURL(); got != "https://gitlab.example.com" {
+		t.Errorf("GitLabURL() = %q, want https://gitlab.example.com", got)
+	}
 }
 
 func TestFailedReloadKeepsEverything(t *testing.T) {
@@ -105,23 +118,7 @@ func TestLatestRoutesGitLabUpstream(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	dir := t.TempDir()
-	write(t, dir, "server.yaml", "auth: {mode: none}\n")
-	write(t, dir, "apps.yaml", apps)
-	holder, err := config.NewHolder(config.Options{Dir: dir, LookupEnv: func(string) (string, bool) { return "", false }})
-	if err != nil {
-		t.Fatal(err)
-	}
-	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "lum.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer st.Close()
-	svc, err := New(Options{Holder: holder, Store: st, GitLabURL: srv.URL})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer svc.Stop()
+	svc, _ := newService(t, "auth: {mode: none}\ngitlab: {url: \""+srv.URL+"\"}\n")
 
 	rel, err := svc.Latest(context.Background(), config.Upstream{Type: config.UpstreamGitLab, Repo: "a/b", TagRegex: config.DefaultTagRegex})
 	if err != nil {

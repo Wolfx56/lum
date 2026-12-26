@@ -140,6 +140,12 @@ func (v *validator) server(c *Config) {
 	if c.GitLab.CacheTTL < 0 {
 		v.addf("gitlab.cache_ttl", "must not be negative")
 	}
+	if c.GitLab.URL != "" {
+		v.httpURL("gitlab.url", c.GitLab.URL)
+		if u, err := url.Parse(c.GitLab.URL); err == nil && (u.User != nil || u.RawQuery != "" || u.Fragment != "") {
+			v.addf("gitlab.url", "must not contain credentials, a query or a fragment")
+		}
+	}
 
 	if _, err := cron.ParseStandard(c.Scheduler.CheckCron); err != nil {
 		v.addf("scheduler.check_cron", "invalid cron expression: %v", err)

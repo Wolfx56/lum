@@ -42,7 +42,7 @@ The release that is picked depends on `include_prerelease`:
 
 ## Latest available version (GitLab)
 
-With `upstream.type: gitlab`, `repo` is the project path (`namespace/project`, subgroups allowed). The client calls the GitLab REST API v4 on `https://gitlab.com`; a private project requires `gitlab.token` (a token with the `read_api` scope, sent as `PRIVATE-TOKEN`).
+With `upstream.type: gitlab`, `repo` is the project path (`namespace/project`, subgroups allowed). The client calls the GitLab REST API v4 on `gitlab.url` (default `https://gitlab.com`, any self-hosted instance works, subpaths included); a private project requires `gitlab.token` (a token with the `read_api` scope, sent as `PRIVATE-TOKEN`).
 
 | Situation | Request | Release picked |
 |---|---|---|
@@ -50,7 +50,7 @@ With `upstream.type: gitlab`, `repo` is the project path (`namespace/project`, s
 | `include_prerelease: false` | same | releases whose tag has a SemVer prerelease suffix (`2.0.0-beta.1`) are skipped — GitLab has no prerelease flag; `true` includes them |
 | The project publishes no releases | `GET /api/v4/projects/{url-encoded repo}/repository/tags?per_page=100` | the **highest version** among the tags that match `tag_regex` |
 
-Release notes come from the release `description`; the release link is `https://gitlab.com/{repo}/-/releases/{tag}`. Caching (`gitlab.cache_ttl`), ETag conditional requests and tag normalization work like GitHub.
+Release notes come from the release `description`; the release link is `{gitlab.url}/{repo}/-/releases/{tag}`. Caching (`gitlab.cache_ttl`), ETag conditional requests and tag normalization work like GitHub.
 
 | Case | Message |
 |---|---|

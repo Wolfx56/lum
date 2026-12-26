@@ -18,7 +18,7 @@ import (
 )
 
 // DefaultGitLabURL is the public GitLab instance (API under /api/v4).
-const DefaultGitLabURL = "https://gitlab.com"
+const DefaultGitLabURL = config.DefaultGitLabURL
 
 // GitLabOptions configures the GitLab client.
 type GitLabOptions struct {

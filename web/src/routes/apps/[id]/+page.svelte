@@ -6,6 +6,7 @@
 	import { formatDate, formatDuration, formatRelative, version } from '#lib/format.ts';
 	import { actionError } from '#lib/jobs.ts';
 	import { renderMarkdown } from '#lib/markdown.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import type { AppDetail, Job } from '#lib/types.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -23,6 +24,7 @@
 	const id = $derived(page.params.id ?? '');
 	const canUpdate = $derived(!!app?.recipe.update && app.status === 'update_available' && !app.active_job);
 	const notes = $derived(app?.release_notes ? renderMarkdown(app.release_notes) : '');
+	const gitlabURL = $derived(session.me?.gitlab_url ?? 'https://gitlab.com');
 
 	async function load(appID: string) {
 		try {
@@ -130,7 +132,7 @@
 				<dt>Container</dt>
 				<dd>LXC <span class="mono">{app.lxc_id}</span>{#if app.agent} · agent <span class="mono">{app.agent}</span>{/if}</dd>
 				<dt>Repository</dt>
-				<dd><a href={app.recipe.upstream.type === 'gitlab' ? `https://gitlab.com/${app.repo}` : `https://github.com/${app.repo}`} target="_blank" rel="noopener noreferrer">{app.repo}</a></dd>
+				<dd><a href={app.recipe.upstream.type === 'gitlab' ? `${gitlabURL}/${app.repo}` : `https://github.com/${app.repo}`} target="_blank" rel="noopener noreferrer">{app.repo}</a></dd>
 			</dl>
 		</section>
 

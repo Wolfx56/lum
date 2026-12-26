@@ -176,6 +176,23 @@ func TestGitLabErrors(t *testing.T) {
 	}
 }
 
+func TestGitLabURLWithBasePath(t *testing.T) {
+	f := &fakeGitHub{routes: map[string]string{
+		"/gitlab/api/v4/projects/a%2Fb/releases?per_page=30": glBackReleases,
+	}}
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	c := NewGitLab(GitLabOptions{BaseURL: srv.URL + "/gitlab/"})
+
+	rel, err := c.Latest(context.Background(), gl("a/b"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := srv.URL + "/gitlab/a/b/-/releases/1.10.3"; rel.URL != want {
+		t.Errorf("release URL = %q, want %q", rel.URL, want)
+	}
+}
+
 func TestGitLabRejectsOtherType(t *testing.T) {
 	c := NewGitLab(GitLabOptions{})
 	if _, err := c.Latest(context.Background(), gh("a/b")); err == nil || !strings.Contains(err.Error(), "unsupported upstream type") {

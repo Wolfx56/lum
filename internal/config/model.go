@@ -55,6 +55,8 @@ type GitHub struct {
 
 // GitLab configures the GitLab API client.
 type GitLab struct {
+	// URL is the base URL of the GitLab instance, https://gitlab.com by default.
+	URL      string        `yaml:"url"`
 	Token    Secret        `yaml:"token"`
 	CacheTTL time.Duration `yaml:"cache_ttl"`
 }

@@ -13,6 +13,7 @@ export interface User {
 export interface Me {
 	user: User;
 	auth_mode: 'oidc' | 'none';
+	gitlab_url: string;
 }
 
 export interface AppSummary {

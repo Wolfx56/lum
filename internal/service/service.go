@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -38,8 +39,6 @@ type Options struct {
 	Logger *slog.Logger
 	// GitHubURL overrides the GitHub API base URL (tests).
 	GitHubURL string
-	// GitLabURL overrides the GitLab instance base URL (tests).
-	GitLabURL string
 	// HTTPClient is used for app APIs and notifications (tests); nil = defaults.
 	HTTPClient *http.Client
 	// AgentDir holds the agent binaries served to agents (self_update, install).
@@ -52,7 +51,6 @@ type Service struct {
 	store   *store.Store
 	logger  *slog.Logger
 	ghURL   string
-	glURL   string
 	checker *checker.Checker
 	metrics *metrics.Metrics
 	hub     *agenthub.Hub
@@ -82,6 +80,7 @@ type githubKey struct {
 }
 
 type gitlabKey struct {
+	url   string
 	token config.Secret
 	ttl   time.Duration
 }
@@ -96,7 +95,7 @@ func New(opts Options) (*Service, error) {
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.DiscardHandler)
 	}
-	s := &Service{holder: opts.Holder, store: opts.Store, logger: opts.Logger, ghURL: opts.GitHubURL, glURL: opts.GitLabURL, client: opts.HTTPClient}
+	s := &Service{holder: opts.Holder, store: opts.Store, logger: opts.Logger, ghURL: opts.GitHubURL, client: opts.HTTPClient}
 	s.metrics = metrics.New(s)
 	s.scripts = scripts.New(opts.Holder.Current().Scripts.Dir, opts.Logger)
 	s.hub = agenthub.New(agenthub.Options{
@@ -247,9 +246,9 @@ func (s *Service) applyLocked(cfg *config.Config) error {
 		s.ghKey = gk
 	}
 
-	glk := gitlabKey{token: cfg.GitLab.Token, ttl: cfg.GitLab.CacheTTL}
+	glk := gitlabKey{url: gitlabBaseURL(cfg), token: cfg.GitLab.Token, ttl: cfg.GitLab.CacheTTL}
 	if s.gitlab.Load() == nil || glk != s.glKey {
-		s.gitlab.Store(upstream.NewGitLab(upstream.GitLabOptions{Token: glk.token, CacheTTL: glk.ttl, BaseURL: s.glURL}))
+		s.gitlab.Store(upstream.NewGitLab(upstream.GitLabOptions{Token: glk.token, CacheTTL: glk.ttl, BaseURL: glk.url}))
 		s.glKey = glk
 	}
 
@@ -288,6 +287,17 @@ func (s *Service) Latest(ctx context.Context, u config.Upstream) (upstream.Relea
 		return s.gitlab.Load().Latest(ctx, u)
 	}
 	return s.github.Load().Latest(ctx, u)
+}
+
+// GitLabURL returns the effective GitLab instance URL (default https://gitlab.com).
+func (s *Service) GitLabURL() string { return gitlabBaseURL(s.Config()) }
+
+func gitlabBaseURL(cfg *config.Config) string {
+	u := cfg.GitLab.URL
+	if u == "" {
+		u = config.DefaultGitLabURL
+	}
+	return strings.TrimRight(u, "/")
 }
 
 // RateLimit returns the GitHub quota.

@@ -6,7 +6,7 @@ All notable changes to LUM are documented here. The format follows [Keep a Chang
 
 ### Added
 
-- GitLab upstream: `upstream.type: gitlab` reads releases and tags from the GitLab REST API v4 (`repo: namespace/project`, optional `gitlab.token` with the `read_api` scope for private projects, `gitlab.cache_ttl`). The web UI links GitLab apps to gitlab.com.
+- GitLab upstream: `upstream.type: gitlab` reads releases and tags from the GitLab REST API v4 (`repo: namespace/project`, optional `gitlab.url` for self-hosted instances, default `https://gitlab.com`; optional `gitlab.token` with the `read_api` scope for private projects; `gitlab.cache_ttl`). The web UI links GitLab apps to the configured instance.
 
 ## [0.1.3] - 2026-12-16
 
