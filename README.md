@@ -10,7 +10,7 @@ LUM is a self-hosted update manager for applications running in Proxmox LXC cont
 ## Features
 
 - **Version dashboard**: installed vs. latest version for every app, with release notes and check history.
-- **GitHub release detection**: releases or tags, optional pre-releases, tag normalization by regex, ETag caching to save the API rate limit.
+- **GitHub / GitLab release detection**: releases or tags, optional pre-releases, tag normalization by regex, ETag caching to save the API rate limit.
 - **Installed version detection**: from the app's HTTP API (JSONPath), or by running a command inside the container through the agent.
 - **Notifications** on new versions, finished updates and offline agents: ntfy, generic webhook, Telegram.
 - **One-click updates** from the web UI: through the app's API, or with a checksum-verified shell script run by the agent, with live logs.
@@ -25,7 +25,7 @@ LUM is a self-hosted update manager for applications running in Proxmox LXC cont
 flowchart LR
     browser[Browser] -->|HTTPS| proxy[Reverse proxy]
     proxy --> server[LUM server<br/>web UI + REST API<br/>scheduler, jobs, SQLite]
-    server -->|releases, tags| github[GitHub API]
+    server -->|releases, tags| github[GitHub / GitLab API]
     server -->|installed version,<br/>update, healthcheck| apps[App APIs]
     server -->|snapshots, rollback| pve[Proxmox API]
     server -->|ntfy, webhook,<br/>Telegram| notify[Notification targets]
@@ -67,7 +67,7 @@ Project history: [changelog](CHANGELOG.md). Security issues: see [SECURITY.md](S
 |---|---|
 | **App definition** | An entry of `apps.yaml` describing one application: where to read its installed version, where its releases come from, and how to update it. |
 | **Current version** | The version actually installed, read from the app's API or by the agent. |
-| **Upstream** | Where the latest version comes from: a GitHub repository's releases or tags. |
+- **Upstream** | Where the latest version comes from: a GitHub repository's or GitLab project's releases or tags.
 | **Agent** | `lum-agent`, a small daemon in an LXC container that reads versions and runs update scripts on the server's orders, over an outbound WebSocket. |
 | **Job** | One update run of one app, from snapshot to healthcheck, with its logs and final state. |
 | **Snapshot** | A Proxmox LXC snapshot taken before an update, used to roll the container back. |

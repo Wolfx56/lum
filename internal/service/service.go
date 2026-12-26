@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -58,10 +59,12 @@ type Service struct {
 	client  *http.Client
 
 	github  atomic.Pointer[upstream.GitHub]
+	gitlab  atomic.Pointer[upstream.GitLab]
 	proxmox atomic.Pointer[proxmox.Client] // nil when not configured
 
 	mu       sync.Mutex // guards reload state below
 	ghKey    githubKey
+	glKey    gitlabKey
 	pxKey    config.Proxmox
 	sched    *scheduler.Scheduler
 	schedKey scheduleKey
@@ -72,6 +75,12 @@ type Service struct {
 }
 
 type githubKey struct {
+	token config.Secret
+	ttl   time.Duration
+}
+
+type gitlabKey struct {
+	url   string
 	token config.Secret
 	ttl   time.Duration
 }
@@ -237,6 +246,12 @@ func (s *Service) applyLocked(cfg *config.Config) error {
 		s.ghKey = gk
 	}
 
+	glk := gitlabKey{url: gitlabBaseURL(cfg), token: cfg.GitLab.Token, ttl: cfg.GitLab.CacheTTL}
+	if s.gitlab.Load() == nil || glk != s.glKey {
+		s.gitlab.Store(upstream.NewGitLab(upstream.GitLabOptions{Token: glk.token, CacheTTL: glk.ttl, BaseURL: glk.url}))
+		s.glKey = glk
+	}
+
 	if s.proxmox.Load() == nil || cfg.Proxmox != s.pxKey {
 		if cfg.Proxmox.Configured() {
 			s.proxmox.Store(proxmox.New(cfg.Proxmox))
@@ -266,9 +281,23 @@ func (s *Service) applyLocked(cfg *config.Config) error {
 	return nil
 }
 
-// Latest implements upstream.Source with the current GitHub client.
+// Latest implements upstream.Source with the current upstream client.
 func (s *Service) Latest(ctx context.Context, u config.Upstream) (upstream.Release, error) {
+	if u.Type == config.UpstreamGitLab {
+		return s.gitlab.Load().Latest(ctx, u)
+	}
 	return s.github.Load().Latest(ctx, u)
+}
+
+// GitLabURL returns the effective GitLab instance URL (default https://gitlab.com).
+func (s *Service) GitLabURL() string { return gitlabBaseURL(s.Config()) }
+
+func gitlabBaseURL(cfg *config.Config) string {
+	u := cfg.GitLab.URL
+	if u == "" {
+		u = config.DefaultGitLabURL
+	}
+	return strings.TrimRight(u, "/")
 }
 
 // RateLimit returns the GitHub quota.

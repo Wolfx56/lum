@@ -56,7 +56,7 @@ func Register(g gin.IRouter, svc *service.Service, logger *slog.Logger) {
 }
 
 func (a *API) me(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"user": auth.UserFrom(c), "auth_mode": a.svc.Config().Auth.Mode})
+	c.JSON(http.StatusOK, gin.H{"user": auth.UserFrom(c), "auth_mode": a.svc.Config().Auth.Mode, "gitlab_url": a.svc.GitLabURL()})
 }
 
 func (a *API) listApps(c *gin.Context) {

@@ -39,6 +39,9 @@ func (e *ValidationError) Error() string {
 var kebabCase = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 var githubRepo = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
 
+// gitlabRepo allows subgroups (a/b/c) as GitLab project paths do.
+var gitlabRepo = regexp.MustCompile(`^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$`)
+
 var (
 	proxmoxTokenID  = regexp.MustCompile(`^[^@!\s]+@[^@!\s]+![A-Za-z0-9][A-Za-z0-9_.-]*$`)
 	certFingerprint = regexp.MustCompile(`^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31}$`)
@@ -133,6 +136,15 @@ func (v *validator) server(c *Config) {
 
 	if c.GitHub.CacheTTL < 0 {
 		v.addf("github.cache_ttl", "must not be negative")
+	}
+	if c.GitLab.CacheTTL < 0 {
+		v.addf("gitlab.cache_ttl", "must not be negative")
+	}
+	if c.GitLab.URL != "" {
+		v.httpURL("gitlab.url", c.GitLab.URL)
+		if u, err := url.Parse(c.GitLab.URL); err == nil && (u.User != nil || u.RawQuery != "" || u.Fragment != "") {
+			v.addf("gitlab.url", "must not contain credentials, a query or a fragment")
+		}
 	}
 
 	if _, err := cron.ParseStandard(c.Scheduler.CheckCron); err != nil {
@@ -230,9 +242,18 @@ func (v *validator) apps(c *Config) {
 }
 
 func (v *validator) upstream(p string, u Upstream) {
-	v.oneOf(p+".type", u.Type, UpstreamGitHub)
-	if v.required(p+".repo", u.Repo) && !githubRepo.MatchString(u.Repo) {
-		v.addf(p+".repo", "must be owner/name (got %q)", u.Repo)
+	v.oneOf(p+".type", u.Type, UpstreamGitHub, UpstreamGitLab)
+	if v.required(p+".repo", u.Repo) {
+		switch u.Type {
+		case UpstreamGitHub:
+			if !githubRepo.MatchString(u.Repo) {
+				v.addf(p+".repo", "must be owner/name (got %q)", u.Repo)
+			}
+		case UpstreamGitLab:
+			if !gitlabRepo.MatchString(u.Repo) {
+				v.addf(p+".repo", "must be namespace/project (got %q)", u.Repo)
+			}
+		}
 	}
 	v.versionRegex(p+".tag_regex", u.TagRegex)
 }

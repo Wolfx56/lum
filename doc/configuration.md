@@ -53,6 +53,7 @@ Sensitive fields are **masked** (`****`) everywhere they could leak: logs, API r
 The sensitive fields are:
 - `auth.oidc.client_secret`
 - `github.token`
+- `gitlab.token`
 - `agents.shared_secret`
 - `proxmox.token_secret`
 - `notifications[].url`, because a webhook URL often contains a token
@@ -86,6 +87,10 @@ auth:
 github:
   token: "${GITHUB_TOKEN}"
 
+gitlab:
+  url: "https://gitlab.com"   # or a self-hosted instance, e.g. https://gitlab.example.com
+  token: "${GITLAB_TOKEN}"
+
 scheduler:
   check_cron: "0 7 * * *"
 
@@ -118,6 +123,9 @@ proxmox:
 | `auth.session_ttl` | `12h` | absolute lifetime of a web UI session (see [authentication.md](authentication.md)) |
 | `github.token` | — | optional, secret (60 requests/hour without, 5000 with) |
 | `github.cache_ttl` | `15m` | how long a GitHub response is reused without any request; `0s` = revalidate (ETag) every time |
+| `gitlab.url` | `https://gitlab.com` | base URL of the GitLab instance (http(s), no credentials/query/fragment); self-hosted instances and subpaths (`https://example.com/gitlab`) are supported; a trailing `/` is ignored |
+| `gitlab.token` | — | optional, secret: GitLab API token (`read_api` scope) for private projects; not needed for public ones |
+| `gitlab.cache_ttl` | `15m` | how long a GitLab response is reused without any request; `0s` = revalidate (ETag) every time |
 | `scheduler.check_cron` | `0 7 * * *` | standard 5-field cron; shortcuts such as `@daily` are accepted |
 | `scheduler.jitter` | `5m` | maximum random delay before scheduled checks; `0s` disables it |
 | `scheduler.concurrency` | `5` | simultaneous checks, ≥ 1 |
@@ -212,10 +220,12 @@ apps:
 
 | Field | Default | Rules |
 |---|---|---|
-| `type` | — | `github` |
-| `repo` | — | `owner/name` |
+| `type` | — | `github` or `gitlab` |
+| `repo` | — | `owner/name` for GitHub; `namespace/project` for GitLab (subgroups allowed: `group/sub/project`) |
 | `include_prerelease` | `false` | include pre-releases |
 | `tag_regex` | `^v?(?P<version>\d+\.\d+(\.\d+){0,2})$` | must contain the named group `(?P<version>…)`, which yields the canonical version |
+
+For a self-hosted GitLab project, set `gitlab.url` in `server.yaml` (default `https://gitlab.com`). For a private GitLab project, set `gitlab.token` (API token with the `read_api` scope). GitHub uses `github.token`.
 
 In YAML double-quoted strings, backslashes must be doubled: `tag_regex: "^(?P<version>\\d+\\.\\d+\\.\\d+)$"`.
 

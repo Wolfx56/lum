@@ -9,6 +9,7 @@ type Config struct {
 	Server        Server         `yaml:"server"`
 	Auth          Auth           `yaml:"auth"`
 	GitHub        GitHub         `yaml:"github"`
+	GitLab        GitLab         `yaml:"gitlab"`
 	Scheduler     Scheduler      `yaml:"scheduler"`
 	Notifications []Notification `yaml:"notifications"`
 	Agents        Agents         `yaml:"agents"`
@@ -48,6 +49,14 @@ type OIDC struct {
 
 // GitHub configures the GitHub API client.
 type GitHub struct {
+	Token    Secret        `yaml:"token"`
+	CacheTTL time.Duration `yaml:"cache_ttl"`
+}
+
+// GitLab configures the GitLab API client.
+type GitLab struct {
+	// URL is the base URL of the GitLab instance, https://gitlab.com by default.
+	URL      string        `yaml:"url"`
 	Token    Secret        `yaml:"token"`
 	CacheTTL time.Duration `yaml:"cache_ttl"`
 }
@@ -143,8 +152,11 @@ type App struct {
 	Retention int `yaml:"retention"`
 }
 
-// UpstreamGitHub is the only upstream source type (spec §5.2).
-const UpstreamGitHub = "github"
+// Upstream source types.
+const (
+	UpstreamGitHub = "github"
+	UpstreamGitLab = "gitlab"
+)
 
 // Upstream describes where the latest available version comes from.
 type Upstream struct {

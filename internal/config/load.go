@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -50,6 +51,12 @@ func Load(opts Options) (*Config, error) {
 	if err := substituteEnv(cfg, envLookup(lookup, fileVars)); err != nil {
 		return nil, err
 	}
+
+	// An empty gitlab.url means the public gitlab.com instance.
+	if cfg.GitLab.URL == "" {
+		cfg.GitLab.URL = DefaultGitLabURL
+	}
+	cfg.GitLab.URL = strings.TrimRight(cfg.GitLab.URL, "/")
 
 	if cfg.Scripts.Dir != "" && !filepath.IsAbs(cfg.Scripts.Dir) {
 		cfg.Scripts.Dir = filepath.Join(opts.Dir, cfg.Scripts.Dir)
@@ -105,6 +112,7 @@ const (
 	DefaultLogLevel          = "info"
 	DefaultSessionTTL        = 12 * time.Hour
 	DefaultCacheTTL          = 15 * time.Minute
+	DefaultGitLabURL         = "https://gitlab.com"
 	DefaultCheckCron         = "0 7 * * *"
 	DefaultJitter            = 5 * time.Minute
 	DefaultConcurrency       = 5
@@ -124,6 +132,7 @@ func globalDefaults() Config {
 		Server:    Server{Listen: DefaultListen, LogLevel: DefaultLogLevel},
 		Auth:      Auth{Mode: AuthOIDC, SessionTTL: DefaultSessionTTL},
 		GitHub:    GitHub{CacheTTL: DefaultCacheTTL},
+		GitLab:    GitLab{URL: DefaultGitLabURL, CacheTTL: DefaultCacheTTL},
 		Scheduler: Scheduler{CheckCron: DefaultCheckCron, Jitter: DefaultJitter, Concurrency: DefaultConcurrency},
 		Agents: Agents{
 			HeartbeatInterval: DefaultHeartbeatInterval,

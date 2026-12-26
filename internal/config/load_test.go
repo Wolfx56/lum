@@ -76,6 +76,8 @@ func TestLoadMinimalAppliesDefaults(t *testing.T) {
 		"scheduler.check_cron":  cfg.Scheduler.CheckCron == DefaultCheckCron,
 		"scheduler.concurrency": cfg.Scheduler.Concurrency == DefaultConcurrency,
 		"github.cache_ttl":      cfg.GitHub.CacheTTL == DefaultCacheTTL,
+		"gitlab.url":            cfg.GitLab.URL == DefaultGitLabURL,
+		"gitlab.cache_ttl":      cfg.GitLab.CacheTTL == DefaultCacheTTL,
 		"agents.enrollment":     cfg.Agents.Enrollment == EnrollmentOpen,
 		"scripts.dir":           cfg.Scripts.Dir == DefaultScriptsDir,
 		"apps[0].name":          cfg.Apps[0].Name == "tautulli",
@@ -85,6 +87,30 @@ func TestLoadMinimalAppliesDefaults(t *testing.T) {
 		if !ok {
 			t.Errorf("default not applied for %s", field)
 		}
+	}
+}
+
+func TestLoadGitLabURL(t *testing.T) {
+	cases := []struct {
+		name, value, want string
+	}{
+		{"custom instance", "https://gitlab.example.com/gitlab/", "https://gitlab.example.com/gitlab"},
+		{"empty falls back to gitlab.com", `""`, DefaultGitLabURL},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := writeConfig(t, map[string]string{
+				ServerFile: "auth:\n  mode: none\ngitlab:\n  url: " + tc.value + "\n",
+				AppsFile:   "apps: []\n",
+			})
+			cfg, err := Load(Options{Dir: dir, LookupEnv: fakeEnv(nil)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.GitLab.URL != tc.want {
+				t.Errorf("gitlab.url = %q, want %q", cfg.GitLab.URL, tc.want)
+			}
+		})
 	}
 }
 

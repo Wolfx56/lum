@@ -168,3 +168,10 @@ Details in [`doc/authentication.md`](doc/authentication.md).
 ## D21 — Two-segment versions
 - **Deviation from §5.3** ("3 or 4 numeric segments"): versions with 2 numeric segments (`12.3`) are accepted, the missing segments count as 0 (`12.3` = `12.3.0`). Jellyfin switched to this numbering (`v12.3` after `v10.11.x`), and no tag matched anymore.
 - **Default `tag_regex`**: `^v?(?P<version>\d+\.\d+(\.\d+){0,2})$`, consistent with the parser. A single number (`12`) is still rejected, to avoid matching non-version tags.
+
+## D22 — GitLab upstream
+- **Addition to §5.2** (which names `gitlab` as an anticipated extension): `upstream.type: gitlab` reads the GitLab REST API v4. The client mirrors the hand-written GitHub client (D8): TTL cache, ETag/304 conditional requests, tag normalization through `tag_regex`, fallback to `/repository/tags` when the project publishes no release.
+- **Configurable instance**: `gitlab.url` (default `https://gitlab.com`) supports self-hosted GitLab, including subpaths. Credentials, queries and fragments are rejected; a trailing `/` is ignored. The effective URL is exposed in `GET /me` (`gitlab_url`) so the web UI links apps to the configured instance, and `Release.URL` uses it too.
+- **Prereleases**: GitLab has no prerelease flag. A release tag with a SemVer prerelease suffix (`2.0.0-beta.1`) counts as a prerelease; `include_prerelease: false` skips it. `upcoming_release` entries are always skipped, like GitHub drafts.
+- **Selection**: GitLab releases are listed newest first, so the first non-upcoming release whose tag matches `tag_regex` (and satisfies the prerelease rule) is picked. With no release at all, the highest matching version among the tags is used, as for GitHub.
+- **Errors**: 404 → `repository not found`, 401 → `authentication failed (401), check gitlab.token`, 403 → `access denied (403)`, 429 → `rate limit exceeded`, other statuses → unexpected status with the API path.

@@ -43,7 +43,7 @@ All errors have the same shape:
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/me` | current user and authentication mode |
+| GET | `/me` | current user, authentication mode and effective `gitlab_url` |
 | GET | `/apps` | list of applications with their state |
 | GET | `/apps/{id}` | details: app definition, release notes, history |
 | POST | `/apps/{id}/check` | check one application now |
