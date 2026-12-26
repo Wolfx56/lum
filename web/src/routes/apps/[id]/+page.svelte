@@ -130,7 +130,7 @@
 				<dt>Container</dt>
 				<dd>LXC <span class="mono">{app.lxc_id}</span>{#if app.agent} · agent <span class="mono">{app.agent}</span>{/if}</dd>
 				<dt>Repository</dt>
-				<dd><a href="https://github.com/{app.repo}" target="_blank" rel="noopener noreferrer">{app.repo}</a></dd>
+				<dd><a href={app.recipe.upstream.type === 'gitlab' ? `https://gitlab.com/${app.repo}` : `https://github.com/${app.repo}`} target="_blank" rel="noopener noreferrer">{app.repo}</a></dd>
 			</dl>
 		</section>
 
@@ -147,7 +147,7 @@
 				</dd>
 				<dt>Latest version</dt>
 				<dd>
-					GitHub{app.recipe.upstream.include_prerelease ? ', pre-releases included' : ''} ·
+					{app.recipe.upstream.type === 'gitlab' ? 'GitLab' : 'GitHub'}{app.recipe.upstream.include_prerelease ? ', pre-releases included' : ''} ·
 					<span class="mono">{app.recipe.upstream.tag_regex}</span>
 				</dd>
 				<dt>Update</dt>

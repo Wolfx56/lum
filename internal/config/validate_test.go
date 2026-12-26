@@ -39,7 +39,12 @@ func TestValidateRules(t *testing.T) {
 		{"tag_regex invalid", func(c *Config) { c.Apps[0].Upstream.TagRegex = `(` }, "apps[0].upstream.tag_regex", "invalid regex"},
 		{"output_regex without version group", func(c *Config) { c.Apps[1].Current.OutputRegex = `\d+` }, "apps[1].current.output_regex", "named group"},
 		{"bad repo", func(c *Config) { c.Apps[0].Upstream.Repo = "sonarr" }, "apps[0].upstream.repo", "owner/name"},
-		{"unknown upstream type", func(c *Config) { c.Apps[0].Upstream.Type = "gitlab" }, "apps[0].upstream.type", "must be one of"},
+		{"bad gitlab repo", func(c *Config) {
+			c.Apps[0].Upstream.Type = UpstreamGitLab
+			c.Apps[0].Upstream.Repo = "onlyone"
+		}, "apps[0].upstream.repo", "namespace/project"},
+		{"unknown upstream type", func(c *Config) { c.Apps[0].Upstream.Type = "bitbucket" }, "apps[0].upstream.type", "must be one of"},
+		{"gitlab cache ttl", func(c *Config) { c.GitLab.CacheTTL = -1 }, "gitlab.cache_ttl", "must not be negative"},
 		{"invalid json_path", func(c *Config) { c.Apps[0].Current.JSONPath = "$.[" }, "apps[0].current.json_path", "invalid JSONPath"},
 		{"token without auth_header", func(c *Config) { c.Apps[0].Current.AuthHeader = "" }, "apps[0].current.auth_header", "required when token"},
 		{"api current with command", func(c *Config) { c.Apps[0].Current.Command = []string{"x"} }, "apps[0].current.command", "not allowed"},
@@ -81,6 +86,15 @@ func TestValidateRules(t *testing.T) {
 			}
 			t.Errorf("no problem %s ~ %q in:\n%v", tc.wantPath, tc.wantMsg, err)
 		})
+	}
+}
+
+func TestValidateGitLabUpstreamAccepted(t *testing.T) {
+	cfg := validConfig(t)
+	cfg.Apps[0].Upstream.Type = UpstreamGitLab
+	cfg.Apps[0].Upstream.Repo = "wolfx.ovh/sub/ortho-companion-back"
+	if err := validate(cfg); err != nil {
+		t.Fatalf("valid gitlab upstream rejected: %v", err)
 	}
 }
 

@@ -2,6 +2,12 @@
 
 All notable changes to LUM are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Release notes are also generated on GitHub for each tag.
 
+## [Unreleased]
+
+### Added
+
+- GitLab upstream: `upstream.type: gitlab` reads releases and tags from the GitLab REST API v4 (`repo: namespace/project`, optional `gitlab.token` with the `read_api` scope for private projects, `gitlab.cache_ttl`). The web UI links GitLab apps to gitlab.com.
+
 ## [0.1.3] - 2026-12-16
 
 ### Changed

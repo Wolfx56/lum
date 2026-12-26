@@ -38,6 +38,8 @@ type Options struct {
 	Logger *slog.Logger
 	// GitHubURL overrides the GitHub API base URL (tests).
 	GitHubURL string
+	// GitLabURL overrides the GitLab instance base URL (tests).
+	GitLabURL string
 	// HTTPClient is used for app APIs and notifications (tests); nil = defaults.
 	HTTPClient *http.Client
 	// AgentDir holds the agent binaries served to agents (self_update, install).
@@ -50,6 +52,7 @@ type Service struct {
 	store   *store.Store
 	logger  *slog.Logger
 	ghURL   string
+	glURL   string
 	checker *checker.Checker
 	metrics *metrics.Metrics
 	hub     *agenthub.Hub
@@ -58,10 +61,12 @@ type Service struct {
 	client  *http.Client
 
 	github  atomic.Pointer[upstream.GitHub]
+	gitlab  atomic.Pointer[upstream.GitLab]
 	proxmox atomic.Pointer[proxmox.Client] // nil when not configured
 
 	mu       sync.Mutex // guards reload state below
 	ghKey    githubKey
+	glKey    gitlabKey
 	pxKey    config.Proxmox
 	sched    *scheduler.Scheduler
 	schedKey scheduleKey
@@ -76,6 +81,11 @@ type githubKey struct {
 	ttl   time.Duration
 }
 
+type gitlabKey struct {
+	token config.Secret
+	ttl   time.Duration
+}
+
 type scheduleKey struct {
 	cron   string
 	jitter time.Duration
@@ -86,7 +96,7 @@ func New(opts Options) (*Service, error) {
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.DiscardHandler)
 	}
-	s := &Service{holder: opts.Holder, store: opts.Store, logger: opts.Logger, ghURL: opts.GitHubURL, client: opts.HTTPClient}
+	s := &Service{holder: opts.Holder, store: opts.Store, logger: opts.Logger, ghURL: opts.GitHubURL, glURL: opts.GitLabURL, client: opts.HTTPClient}
 	s.metrics = metrics.New(s)
 	s.scripts = scripts.New(opts.Holder.Current().Scripts.Dir, opts.Logger)
 	s.hub = agenthub.New(agenthub.Options{
@@ -237,6 +247,12 @@ func (s *Service) applyLocked(cfg *config.Config) error {
 		s.ghKey = gk
 	}
 
+	glk := gitlabKey{token: cfg.GitLab.Token, ttl: cfg.GitLab.CacheTTL}
+	if s.gitlab.Load() == nil || glk != s.glKey {
+		s.gitlab.Store(upstream.NewGitLab(upstream.GitLabOptions{Token: glk.token, CacheTTL: glk.ttl, BaseURL: s.glURL}))
+		s.glKey = glk
+	}
+
 	if s.proxmox.Load() == nil || cfg.Proxmox != s.pxKey {
 		if cfg.Proxmox.Configured() {
 			s.proxmox.Store(proxmox.New(cfg.Proxmox))
@@ -266,8 +282,11 @@ func (s *Service) applyLocked(cfg *config.Config) error {
 	return nil
 }
 
-// Latest implements upstream.Source with the current GitHub client.
+// Latest implements upstream.Source with the current upstream client.
 func (s *Service) Latest(ctx context.Context, u config.Upstream) (upstream.Release, error) {
+	if u.Type == config.UpstreamGitLab {
+		return s.gitlab.Load().Latest(ctx, u)
+	}
 	return s.github.Load().Latest(ctx, u)
 }
 

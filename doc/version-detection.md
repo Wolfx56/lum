@@ -8,7 +8,9 @@ From them it derives a state. The configuration fields are described in [configu
 
 > Detection is used by scheduled and manual checks (see [checks-notifications.md](checks-notifications.md)).
 
-## Latest available version (GitHub)
+## Latest available version (GitHub or GitLab)
+
+`upstream.type` selects the forge: `github` (default in the examples) or `gitlab`. Both normalize tags the same way and fall back to tags when the repository publishes no release.
 
 The release that is picked depends on `include_prerelease`:
 
@@ -37,6 +39,26 @@ The release that is picked depends on `include_prerelease`:
 | 401 | `authentication failed (401), check github.token` |
 | Rate limit exhausted | `rate limit exceeded, resets at …` |
 | Other status, timeout (15 s) | message with the API path involved |
+
+## Latest available version (GitLab)
+
+With `upstream.type: gitlab`, `repo` is the project path (`namespace/project`, subgroups allowed). The client calls the GitLab REST API v4 on `https://gitlab.com`; a private project requires `gitlab.token` (a token with the `read_api` scope, sent as `PRIVATE-TOKEN`).
+
+| Situation | Request | Release picked |
+|---|---|---|
+| Default | `GET /api/v4/projects/{url-encoded repo}/releases?per_page=30` | the newest release whose tag matches `tag_regex`; `upcoming_release` entries are skipped |
+| `include_prerelease: false` | same | releases whose tag has a SemVer prerelease suffix (`2.0.0-beta.1`) are skipped — GitLab has no prerelease flag; `true` includes them |
+| The project publishes no releases | `GET /api/v4/projects/{url-encoded repo}/repository/tags?per_page=100` | the **highest version** among the tags that match `tag_regex` |
+
+Release notes come from the release `description`; the release link is `https://gitlab.com/{repo}/-/releases/{tag}`. Caching (`gitlab.cache_ttl`), ETag conditional requests and tag normalization work like GitHub.
+
+| Case | Message |
+|---|---|
+| Project does not exist | `repository not found: namespace/project` |
+| No usable release or tag | `no release or tag matches tag_regex: …` |
+| 401 | `authentication failed (401), check gitlab.token` |
+| 403 | `access denied (403)` |
+| 429 | `rate limit exceeded` |
 
 ## Installed version
 

@@ -124,6 +124,7 @@ func globalDefaults() Config {
 		Server:    Server{Listen: DefaultListen, LogLevel: DefaultLogLevel},
 		Auth:      Auth{Mode: AuthOIDC, SessionTTL: DefaultSessionTTL},
 		GitHub:    GitHub{CacheTTL: DefaultCacheTTL},
+		GitLab:    GitLab{CacheTTL: DefaultCacheTTL},
 		Scheduler: Scheduler{CheckCron: DefaultCheckCron, Jitter: DefaultJitter, Concurrency: DefaultConcurrency},
 		Agents: Agents{
 			HeartbeatInterval: DefaultHeartbeatInterval,
