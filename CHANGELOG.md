@@ -2,6 +2,15 @@
 
 All notable changes to LUM are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Release notes are also generated on GitHub for each tag.
 
+## [0.2.1] - 2026-12-28
+
+### Changed
+
+- Updated Go module `github.com/coder/websocket` to 1.8.17.
+- Updated web dependencies (`dompurify` 3.5.2, `marked` 18.4.4, Svelte, SvelteKit, Vite and related tooling).
+- Updated TypeScript to 7.1.2 and added `@sveltejs/ts-content-mapper` for `svelte-check` compatibility.
+- Updated `golangci/golangci-lint-action` to v10.0.0.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
@@ -42,7 +51,8 @@ All notable changes to LUM are documented here. The format follows [Keep a Chang
 
 - Updated Go to 1.26.10 and vulnerable `x/net` / `quic-go` modules; made check timestamp ordering deterministic.
 
-[Unreleased]: https://github.com/Wolfx56/lum/compare/v0.2.0...main
+[Unreleased]: https://github.com/Wolfx56/lum/compare/v0.2.1...main
+[0.2.1]: https://github.com/Wolfx56/lum/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Wolfx56/lum/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/Wolfx56/lum/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Wolfx56/lum/compare/v0.1.1...v0.1.2
